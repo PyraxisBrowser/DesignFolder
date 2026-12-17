@@ -1,0 +1,242 @@
+/* The demo bar sits outside every demo, in the hub's own voice. */
+.sb {
+  --sb-h: 44px;
+  position: relative;
+  z-index: 50;
+  height: var(--sb-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 8px 0 14px;
+  background: #fff;
+  color: #000;
+  border-bottom: 1px solid #000;
+  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.sb-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+.sb-mark {
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(#e8c547, #e8c547) 0 0 / 45% 100% no-repeat,
+    linear-gradient(#3d6fd8, #3d6fd8) 100% 0 / 45% 45% no-repeat,
+    linear-gradient(#e5573a, #e5573a) 100% 100% / 45% 45% no-repeat;
+}
+
+.sb-current {
+  color: #555;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sb-count {
+  font-variant-numeric: tabular-nums;
+  color: #000;
+  margin-right: 4px;
+}
+
+.sb-nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sb-about {
+  border: 1px solid #000;
+  background: #000;
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sb-about:hover {
+  background: #2d5bff;
+  border-color: #2d5bff;
+}
+
+.sb-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.sb-step:hover {
+  background: #eee;
+}
+
+.sb-step svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.sb :focus-visible {
+  outline: 3px solid #2d5bff;
+  outline-offset: 1px;
+}
+
+/* Notes drawer */
+.sb-drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(440px, 100vw);
+  max-width: 100vw;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #000;
+  background: #fff;
+  color: #000;
+  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+}
+
+.sb-drawer[open] {
+  animation: sb-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes sb-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+.sb-drawer::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.sb-drawer-inner {
+  padding: 20px 28px 40px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sb-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.sb-drawer-kind {
+  color: #555;
+}
+
+.sb-close {
+  background: none;
+  border: 1px solid #000;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sb-close:hover {
+  background: #000;
+  color: #fff;
+}
+
+.sb-drawer h2 {
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.sb-drawer-pitch {
+  margin-top: 12px;
+  font-size: 17px;
+  color: #333;
+  max-width: 34ch;
+}
+
+.sb-drawer section {
+  margin-top: 26px;
+  padding-top: 14px;
+  border-top: 1px solid #000;
+}
+
+.sb-drawer h3 {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.sb-drawer ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.sb-drawer li {
+  padding-left: 16px;
+  position: relative;
+}
+
+.sb-drawer li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 6px;
+  height: 6px;
+  background: #000;
+}
+
+.sb-credits {
+  margin-top: 28px;
+  font-size: 12.5px;
+  color: #555;
+}
+
+.sb-drawer-foot {
+  margin-top: 32px;
+  display: flex;
+  gap: 20px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .sb {
+    gap: 8px;
+    padding-left: 8px;
+  }
+  .sb-kind,
+  .sb-about-long {
+    display: none;
+  }
+  .sb-about {
+    padding: 8px 11px;
+  }
+  .sb-drawer-inner {
+    padding: 16px 20px 32px;
+  }
+}
+
+@media (max-width: 380px) {
+  .sb-current {
+    display: none;
+  }
+}
