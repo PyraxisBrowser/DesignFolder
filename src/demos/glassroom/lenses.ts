@@ -10,15 +10,17 @@ export type Lens = {
   minFocus: number // m
   day: number // GBP per day
   goodFor: string
+  /** Each lens keeps its colour wherever it sits in the comparison. */
+  color: string
 }
 
 export const LENSES: Lens[] = [
-  { id: 'o24', maker: 'Orrin', focal: 24, aperture: 1.4, weight: 650, length: 97, diameter: 83, filter: 77, minFocus: 0.25, day: 28, goodFor: 'Interiors, night skies, big landscapes' },
-  { id: 'k28', maker: 'Kestrel', focal: 28, aperture: 2.8, weight: 170, length: 30, diameter: 64, filter: 49, minFocus: 0.3, day: 12, goodFor: 'Street and travel, when you want to carry nothing' },
-  { id: 'o35', maker: 'Orrin', focal: 35, aperture: 1.4, weight: 520, length: 86, diameter: 78, filter: 67, minFocus: 0.28, day: 24, goodFor: 'Documentary and weddings' },
-  { id: 'k50', maker: 'Kestrel', focal: 50, aperture: 1.8, weight: 160, length: 40, diameter: 68, filter: 49, minFocus: 0.35, day: 8, goodFor: 'A first prime, or a spare' },
-  { id: 'h50', maker: 'Halvard', focal: 50, aperture: 1.2, weight: 950, length: 108, diameter: 90, filter: 77, minFocus: 0.4, day: 32, goodFor: 'Low light and portraits with some context' },
-  { id: 'h85', maker: 'Halvard', focal: 85, aperture: 1.4, weight: 790, length: 105, diameter: 85, filter: 77, minFocus: 0.8, day: 30, goodFor: 'Head-and-shoulders portraits' },
+  { id: 'o24', maker: 'Orrin', focal: 24, aperture: 1.4, weight: 650, length: 97, diameter: 83, filter: 77, minFocus: 0.25, day: 28, goodFor: 'Interiors, night skies, big landscapes', color: '#ff8a3d' },
+  { id: 'k28', maker: 'Kestrel', focal: 28, aperture: 2.8, weight: 170, length: 30, diameter: 64, filter: 49, minFocus: 0.3, day: 12, goodFor: 'Street and travel, when you want to carry nothing', color: '#ffd23f' },
+  { id: 'o35', maker: 'Orrin', focal: 35, aperture: 1.4, weight: 520, length: 86, diameter: 78, filter: 67, minFocus: 0.28, day: 24, goodFor: 'Documentary and weddings', color: '#79adff' },
+  { id: 'k50', maker: 'Kestrel', focal: 50, aperture: 1.8, weight: 160, length: 40, diameter: 68, filter: 49, minFocus: 0.35, day: 8, goodFor: 'A first prime, or a spare', color: '#ff9cc6' },
+  { id: 'h50', maker: 'Halvard', focal: 50, aperture: 1.2, weight: 950, length: 108, diameter: 90, filter: 77, minFocus: 0.4, day: 32, goodFor: 'Low light and portraits with some context', color: '#bda4ff' },
+  { id: 'h85', maker: 'Halvard', focal: 85, aperture: 1.4, weight: 790, length: 105, diameter: 85, filter: 77, minFocus: 0.8, day: 30, goodFor: 'Head-and-shoulders portraits', color: '#52d39a' },
 ]
 
 export const lensName = (l: Lens) => `${l.maker} ${l.focal}mm f/${l.aperture}`
@@ -57,8 +59,9 @@ export const SCENES = [
 ] as const
 export type SceneId = (typeof SCENES)[number]['id']
 
-export const SLOT_COLORS = ['#ff5b14', '#1f6bff', '#0f9e66']
-
 export const gbp = (n: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(n)
 
-export const metres = (m: number) => (m === Infinity ? 'infinity' : m < 1 ? `${Math.round(m * 100)} cm` : `${m.toFixed(2)} m`)
+/** Light lost going from one f-number to another, in stops. Positive means darker. */
+export const stops = (from: number, to: number) => 2 * Math.log2(to / from)
+
+export const metres = (m: number) => (m === Infinity ? 'infinity' : m < 1 ? `${Math.round(m * 100)} cm` : `${Number(m.toFixed(2))} m`)

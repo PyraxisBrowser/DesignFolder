@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '@fontsource/young-serif/400.css'
 import '@fontsource-variable/bricolage-grotesque/wdth'
@@ -6,129 +6,98 @@ import '@fontsource-variable/big-shoulders-display/wght'
 import '@fontsource-variable/newsreader/opsz'
 import '@fontsource-variable/archivo/wdth'
 import '@fontsource-variable/ibm-plex-sans/wdth'
+import '@fontsource-variable/ysabeau-office/wght'
+import '@fontsource-variable/gabarito/wght'
+import '@fontsource-variable/besley/wght'
+import '@fontsource-variable/onest/wght'
+import '@fontsource-variable/familjen-grotesk/wght'
+import '@fontsource-variable/vollkorn/wght'
+import '@fontsource/bowlby-one/400.css'
+import '@fontsource/spectral/300.css'
 import './hub.css'
-import { DEMOS, STUDIO_NAME } from './demos'
-import Packet from '../demos/furrow/Packet'
-import { seedBySlug } from '../demos/furrow/data'
+import { CATEGORIES, DEMOS, STUDIO_NAME, type DemoMeta } from './demos'
+import { SAMPLES } from './samples'
+import { ThemeSwitch, useTheme } from '../lib/theme'
 
-function TalusFrag() {
-  return <img className="hf-talus" src="/img/talus-lamp.webp" alt="" width={480} height={544} />
-}
-
-function FurrowFrag() {
+function Tile({ demo }: { demo: DemoMeta }) {
+  const [x, setX] = useState<number | null>(null)
+  const Sample = SAMPLES[demo.id]
   return (
-    <div className="hf-furrow" aria-hidden="true">
-      <Packet seed={seedBySlug('beetroot-chioggia')!} className="hf-pk hf-pk-1" />
-      <Packet seed={seedBySlug('tomato-black-krim')!} className="hf-pk hf-pk-2" />
-      <Packet seed={seedBySlug('nasturtium-empress-of-india')!} className="hf-pk hf-pk-3" />
-    </div>
+    <li className={`hub-tile is-${demo.id}`}>
+      <Link
+        to={demo.path}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'touch') return
+          const r = e.currentTarget.getBoundingClientRect()
+          setX(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)))
+        }}
+        onPointerLeave={() => setX(null)}
+      >
+        <span className="hub-sample" aria-hidden="true"><Sample x={x} /></span>
+        <span className="hub-label">
+          <span className="hub-name">{demo.name}</span>
+          <span className="hub-kind">{demo.kind}</span>
+        </span>
+      </Link>
+    </li>
   )
-}
-
-function LowbandFrag() {
-  return (
-    <div className="hf-lowband" aria-hidden="true">
-      <span className="hf-lb-num">95.1</span>
-      <span className="hf-lb-ticks" />
-    </div>
-  )
-}
-
-function ToveFrag() {
-  return (
-    <div className="hf-tove" aria-hidden="true">
-      <img src="/img/folio/279-s.webp" alt="" />
-      <img src="/img/folio/728-s.webp" alt="" />
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path d="M 6 52 C 2 15, 31 4, 53 6 S 99 19, 96 51 S 70 97, 46 95 S 3 81, 9 42" />
-      </svg>
-    </div>
-  )
-}
-
-function GlassFrag() {
-  return (
-    <div className="hf-glass" aria-hidden="true">
-      <img src="/img/lens/670-s.webp" alt="" />
-      <span style={{ width: '68.6%', height: '68.6%', borderColor: '#1f6bff' }} />
-      <span style={{ width: '48%', height: '48%', borderColor: '#0f9e66' }} />
-      <span style={{ width: '28.2%', height: '28.2%', borderColor: '#ff5b14' }} />
-    </div>
-  )
-}
-
-const FRAGS: Record<string, () => React.JSX.Element> = {
-  talus: TalusFrag,
-  furrow: FurrowFrag,
-  lowband: LowbandFrag,
-  tove: ToveFrag,
-  glassroom: GlassFrag,
 }
 
 export default function Hub() {
+  const [theme, setTheme] = useTheme('hub')
   useEffect(() => {
-    document.title = `${STUDIO_NAME}: five working website demos`
+    document.title = `${STUDIO_NAME}: thirteen working websites to try`
   }, [])
 
   return (
-    <main className="hub">
-      <header className="hub-top">
-        <p className="hub-mark">
-          <span className="sb-mark" aria-hidden="true" />
-          {STUDIO_NAME}
-        </p>
-        <p className="hub-top-note">Every demo runs in your browser. Nothing you type is sent anywhere.</p>
-      </header>
+    <main className="hub" data-theme={theme}>
+      <div className="hub-quilt">
+        <header className="hub-intro">
+          <p className="hub-mark">
+            <span className="sb-mark" aria-hidden="true" />
+            {STUDIO_NAME}
+            <ThemeSwitch theme={theme} onTheme={setTheme} className="hub-theme" />
+          </p>
+          <h1>Websites you can use, not only look at.</h1>
+          <p className="hub-lead">
+            Thirteen working samples for thirteen made-up clients. <span className="hub-mouse">Run the pointer across one and it does a little of what the real thing does. </span>
+            Open any of them, or <a href="#needs">start from what you need</a>.
+          </p>
+        </header>
+        <ul>
+          {DEMOS.map((d) => <Tile key={d.id} demo={d} />)}
+        </ul>
+      </div>
 
-      <section className="hub-intro">
-        <h1>Websites you can use, not only look at.</h1>
-        <p>
-          Five working demos, each built for a different kind of client. Click through them the way your customers
-          would: fill the basket, turn the lamp, tune the dial.
-        </p>
+      <section className="hub-needs" id="needs" aria-labelledby="needs-h">
+        <h2 id="needs-h">Start from what you need</h2>
+        {CATEGORIES.map((c) => (
+          <section key={c.id} aria-labelledby={`need-${c.id}`}>
+            <h3 id={`need-${c.id}`}>{c.need}.</h3>
+            <ul>
+              {DEMOS.filter((d) => d.category === c.id).map((d) => (
+                <li key={d.id} className={`is-${d.id}`}>
+                  <Link to={d.path}>
+                    <strong>{d.name}</strong>
+                    <span>{d.pitch}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </section>
-
-      <ol className="hub-list">
-        {DEMOS.map((d) => {
-          const Frag = FRAGS[d.id]
-          return (
-            <li key={d.id} className={`hub-row hub-row-${d.id}`}>
-              <Link to={d.path} className="hub-link">
-                <span className="hub-text">
-                  <span className="hub-kind">{d.kind}</span>
-                  <span className="hub-name">{d.name}</span>
-                  <span className="hub-pitch">{d.pitch}</span>
-                  <span className="hub-open">Open {d.name}</span>
-                </span>
-                <span className="hub-frag">
-                  <Frag />
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ol>
 
       <section className="hub-how" aria-labelledby="hub-how-h">
-        <h2 id="hub-how-h">Showing these to someone?</h2>
-        <div className="hub-how-cols">
-          <p>
-            Each demo has an <strong>About this demo</strong> button in the top bar. It lists what to try, what is
-            simulated, and what a full build would add.
-          </p>
-          <p>
-            Carts, reservations and enquiries all validate and confirm, but stop short of sending. No payment details are
-            ever requested.
-          </p>
-          <p>
-            The arrows in the top bar step through the demos in order, so you can walk through all five without coming
-            back here.
-          </p>
+        <h2 id="hub-how-h">What’s real and what isn’t</h2>
+        <div>
+          <p>The interfaces are real. Baskets add up, forms check what you type, the boatyard obeys its tides, the paper folds flat and the watch knows when your sun sets.</p>
+          <p>The businesses are not. Every brand, person and product is made up. Nothing you type leaves your browser, and no demo asks for payment details.</p>
+          <p>Each one has a button called About this demo. It says what to try, what’s simulated, and what a full build would add.</p>
         </div>
       </section>
-
       <footer className="hub-foot">
-        <p>All brands, people and products in these demos are fictional. Photographs are from Unsplash and credited in each demo.</p>
+        <p>Photographs in Furrow, Tove Marsh and Glassroom are from Unsplash and credited there. Everything else is drawn in code.</p>
       </footer>
     </main>
   )

@@ -33,7 +33,11 @@ export default function Shop() {
     return r
   }, [cat, sowOn, month, pots, sort])
 
+  // In a quiet month, look ahead to the next one with something to do.
   const nowList = sowable(now)
+  let ahead = now
+  while (!sowable(ahead).length) ahead = (ahead % 12) + 1
+  const calendar = sowable(ahead)
   const filtered = cat !== 'All' || sowOn || pots
 
   return (
@@ -61,20 +65,20 @@ export default function Shop() {
           </h2>
           <p>
             {nowList.length === 0
-              ? 'Nothing goes in the ground this month. A good time to plan.'
+              ? `Nothing yet. Clean your pots and sharpen a pencil. ${MONTHS_LONG[ahead - 1]} starts with ${calendar.length === 1 ? 'this' : 'these'}.`
               : nowList.length === 1
                 ? 'One variety can go in now. Under cover, a cold frame or a sunny windowsill is enough.'
                 : `${nowList.length} varieties can go in now. Most of them want a windowsill.`}
           </p>
         </div>
         <ul className="fw-now-list">
-          {nowList.map((s) => (
+          {calendar.map((s) => (
             <li key={s.slug}>
               <Link to={`/furrow/seed/${s.slug}`}>
                 <Packet seed={s} className="fw-now-packet" />
                 <span>
                   {s.crop} ‘{s.variety}’
-                  <small>{s.sowIndoors.includes(now) ? 'Sow under cover' : 'Sow outdoors'}</small>
+                  <small>{s.sowIndoors.includes(ahead) ? 'Sow under cover' : 'Sow outdoors'}{ahead !== now && ` in ${MONTHS_LONG[ahead - 1]}`}</small>
                 </span>
               </Link>
             </li>

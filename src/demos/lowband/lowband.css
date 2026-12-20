@@ -97,7 +97,7 @@
   border-radius: 999px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .lb-readout {
@@ -381,7 +381,7 @@
   border-radius: 999px;
   padding: 6px 14px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
 }
 
@@ -440,20 +440,20 @@
 
 .lb-pl-show small {
   font-weight: 400;
-  font-size: 14px;
+  font-size: 15px;
   color: #444;
 }
 
 .lb-clash {
   font-style: normal;
-  font-size: 14px;
+  font-size: 15px;
   color: #a1260f;
   font-weight: 700;
 }
 
 .lb-foot {
   margin-top: 56px;
-  font-size: 14px;
+  font-size: 15px;
   color: #555;
 }
 

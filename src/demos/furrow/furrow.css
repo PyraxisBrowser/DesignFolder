@@ -33,7 +33,7 @@
 .fw-demo-note {
   background: var(--sun);
   color: #2b1d00;
-  font-size: 14px;
+  font-size: 15px;
   text-align: center;
   padding: 6px 16px;
   font-weight: 600;
@@ -103,7 +103,7 @@
   background: var(--tomato);
   color: #fff;
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .fw-header :focus-visible {
@@ -153,7 +153,7 @@
 }
 
 .fw-small {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--soft);
 }
 
@@ -390,7 +390,7 @@
   border-radius: 999px;
   padding: 6px 16px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .fw-add:hover {
@@ -554,7 +554,7 @@
 
 .fw-size-detail {
   grid-area: detail;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--soft);
 }
 
@@ -619,7 +619,7 @@
 }
 
 .fw-facts dt {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--soft);
 }
 
@@ -661,7 +661,7 @@
 
 .fw-cal-months span:not(.fw-cal-label) {
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--soft);
   padding-bottom: 4px;
 }
@@ -850,7 +850,7 @@
 }
 
 .fw-line-meta {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--soft);
 }
 
@@ -922,7 +922,7 @@
   height: 26px;
   border-radius: 50%;
   border: 1.5px solid currentColor;
-  font-size: 14px;
+  font-size: 15px;
   margin-right: 6px;
 }
 
@@ -1250,5 +1250,11 @@
 @media (prefers-reduced-motion: reduce) {
   .fw-flip {
     transition: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .fw-seg {
+    flex-wrap: wrap;
   }
 }

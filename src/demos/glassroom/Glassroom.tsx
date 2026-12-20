@@ -1,351 +1,336 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import '@fontsource-variable/ibm-plex-sans/wdth'
 import './glassroom.css'
+import { ThemeSwitch, useTheme } from '../../lib/theme'
+import Hire from './Hire'
 import {
-  LENSES, SCENES, SENSORS, SLOT_COLORS, depthOfField, frameFraction, gbp, hfov, lensName, metres,
-  type Lens, type SceneId, type Sensor,
+  LENSES, SCENES, SENSORS, depthOfField, frameFraction, gbp, hfov, lensName, metres, stops,
+  type Lens, type Sensor,
 } from './lenses'
 
-const MAX = 3
+const lensById = (id: string) => LENSES.find((l) => l.id === id)
+const START = ['o35', 'k50', 'h85']
 
-type Row = { label: string; text: (l: Lens) => string; value?: (l: Lens) => number; best?: string }
+/** A measured row. `than` puts the difference from the first lens into words. */
+type Row = {
+  label: string
+  hint?: string
+  value: (l: Lens) => number
+  text: (l: Lens) => string
+  than: (l: Lens, first: Lens) => string
+  win: string
+}
+const more = (n: number, unit: (x: number) => string, up: string, down: string) => `${unit(Math.abs(n))} ${n > 0 ? up : down}`
+const stopWords = (n: number) => {
+  const r = Math.round(Math.abs(n) * 3) / 3
+  const whole = Math.floor(r + 0.01)
+  const frac = r - whole > 0.5 ? '⅔' : r - whole > 0.2 ? '⅓' : ''
+  return `${whole || ''}${frac} ${whole > 1 || (whole === 1 && frac) ? 'stops' : whole ? 'stop' : 'of a stop'}`
+}
+
+const ROWS: Row[] = [
+  { label: 'Widest aperture', hint: 'Lower lets in more light', value: (l) => l.aperture, text: (l) => `f/${l.aperture}`, than: (l, f) => `${stopWords(stops(f.aperture, l.aperture))} ${l.aperture > f.aperture ? 'darker' : 'brighter'}`, win: 'Brightest' },
+  { label: 'Weight', value: (l) => l.weight, text: (l) => `${l.weight} g`, than: (l, f) => more(l.weight - f.weight, (n) => `${n} g`, 'heavier', 'lighter'), win: 'Lightest' },
+  { label: 'Closest focus', hint: 'How near you can stand', value: (l) => l.minFocus, text: (l) => metres(l.minFocus), than: (l, f) => more(l.minFocus - f.minFocus, metres, 'further back', 'nearer'), win: 'Focuses closest' },
+  { label: 'Filter thread', value: (l) => l.filter, text: (l) => `${l.filter} mm`, than: (l, f) => more(l.filter - f.filter, (n) => `${n} mm`, 'wider', 'narrower'), win: '' },
+]
 
 export default function Glassroom() {
-  const [picked, setPicked] = useState<string[]>(['o24', 'o35', 'h85'])
-  const [sceneId, setSceneId] = useState<SceneId>('street')
-  const [sensor, setSensor] = useState<Sensor>('ff')
-  const [subject, setSubject] = useState<number>(SCENES[0].subject)
-  const [diffOnly, setDiffOnly] = useState(false)
-  const [hire, setHire] = useState<string[]>([])
+  const [theme, setTheme] = useTheme('glassroom')
+  // The comparison is kept in the address, so it can be bookmarked or sent to someone.
+  // The router updates a beat late, so the page reads its own copy and the controls never flicker.
+  const [address, setAddress] = useSearchParams()
+  const [params, setParams] = useState(address)
+  const asked = (params.get('lenses') ?? '').split('.').filter((id, i, a) => lensById(id) && a.indexOf(id) === i).slice(0, 3)
+  const ids = asked.length >= 2 ? asked : START
+  const scene = SCENES.find((s) => s.id === params.get('scene')) ?? SCENES[0]
+  const sensor: Sensor = params.get('camera') === 'apsc' ? 'apsc' : 'ff'
+  const put = (next: Record<string, string>) => {
+    const q = new URLSearchParams(params)
+    for (const k in next) q.set(k, next[k])
+    setParams(q)
+    setAddress(q, { replace: true, preventScrollReset: true })
+  }
+  const setIds = (next: string[]) => put({ lenses: next.join('.') })
+
+  const [subject, setSubject] = useState<number>(scene.subject)
+  const [same, setSame] = useState(false)
+  const [right, setRight] = useState(1)
   const [days, setDays] = useState(3)
-  const [from, setFrom] = useState('')
-  const [fromErr, setFromErr] = useState('')
-  const [requested, setRequested] = useState(false)
+  const [hire, setHire] = useState<string[]>([])
+  const [copied, setCopied] = useState(false)
 
-  const scene = SCENES.find((s) => s.id === sceneId)!
-  const lenses = picked.map((id) => LENSES.find((l) => l.id === id)!)
-  const full = picked.length >= MAX
+  const lenses = ids.map((id) => lensById(id)!)
+  const first = lenses[0]
+  const other = Math.min(right, lenses.length - 1)
+  const toggleHire = (id: string) => setHire((h) => (h.includes(id) ? h.filter((x) => x !== id) : [...h, id]))
 
-  const toggle = (id: string) =>
-    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX ? p : [...p, id]))
+  const best = (value: (l: Lens) => number) => {
+    const v = lenses.map(value)
+    const min = Math.min(...v)
+    return v.filter((x) => x === min).length === 1 ? lenses[v.indexOf(min)].id : null
+  }
+  const wins = (l: Lens) => {
+    const out: string[] = []
+    if (best((x) => x.focal) === l.id) out.push('Widest view')
+    if (best((x) => -x.focal) === l.id) out.push('Tightest view')
+    for (const r of ROWS) if (r.win && best(r.value) === l.id) out.push(r.win)
+    if (best((x) => x.length) === l.id) out.push('Shortest')
+    if (best((x) => x.day) === l.id) out.push('Cheapest')
+    return out
+  }
 
-  const rows: Row[] = useMemo(
-    () => [
-      { label: 'Angle of view', text: (l) => `${hfov(l, sensor).toFixed(0)}° across` },
-      { label: 'Widest aperture', text: (l) => `f/${l.aperture}`, value: (l) => l.aperture, best: 'Most light' },
-      { label: 'Weight', text: (l) => `${l.weight} g`, value: (l) => l.weight, best: 'Lightest' },
-      { label: 'Length', text: (l) => `${l.length} mm`, value: (l) => l.length, best: 'Shortest' },
-      { label: 'Filter thread', text: (l) => `${l.filter} mm` },
-      { label: 'Closest focus', text: (l) => metres(l.minFocus), value: (l) => l.minFocus, best: 'Focuses closest' },
-      { label: 'Day rate', text: (l) => gbp(l.day), value: (l) => l.day, best: 'Cheapest' },
-      { label: 'Good for', text: (l) => l.goodFor },
-    ],
-    [sensor],
+  const base = depthOfField(first, sensor, subject)
+  const axis = Math.max(10, Math.ceil(subject * 2))
+  const rows = ROWS.filter((r) => !same || new Set(lenses.map(r.value)).size > 1)
+  const hidden = ROWS.length - rows.length
+
+  /** One line of the comparison: a label, then one cell per lens in the same order as the heads. */
+  const line = (key: string, label: ReactNode, cell: (l: Lens, i: number) => ReactNode, className = '') => (
+    <div className={`gr-row ${className}`} role="row" key={key}>
+      <div className="gr-label" role="rowheader">{label}</div>
+      {lenses.map((l, i) => (
+        <div key={l.id} role="cell" className="gr-cell" data-off={i > 0 && i !== other ? '' : undefined} style={{ '--c': l.color } as CSSProperties}>
+          {cell(l, i)}
+        </div>
+      ))}
+    </div>
   )
 
-  const visibleRows = rows.filter((r) => !diffOnly || new Set(lenses.map(r.text)).size > 1)
-  const hireLenses = hire.map((id) => LENSES.find((l) => l.id === id)!)
-  const perDay = hireLenses.reduce((n, l) => n + l.day, 0)
-  const today = new Date().toISOString().slice(0, 10)
-
-  const axisMax = Math.max(10, Math.ceil(subject * 2))
-  const scale = 1.25 // px per mm for the size drawing
-  const longest = Math.max(...lenses.map((l) => l.length), 40)
-
-  const request = (e: FormEvent) => {
-    e.preventDefault()
-    if (!from) return setFromErr('Choose the day you want to collect the kit')
-    if (from < today) return setFromErr('Choose today or a later date')
-    setFromErr('')
-    setRequested(true)
+  const copy = async () => {
+    const url = new URL(location.href)
+    url.searchParams.set('lenses', ids.join('.'))
+    url.searchParams.set('scene', scene.id)
+    url.searchParams.set('camera', sensor)
+    try {
+      await navigator.clipboard.writeText(url.href)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2200)
+    } catch {
+      put({ lenses: ids.join('.'), scene: scene.id, camera: sensor })
+    }
   }
 
   return (
-    <div className="gr">
-      <header className="gr-header">
+    <div className="gr" data-theme={theme} style={{ '--n': lenses.length } as CSSProperties}>
+      <header className="gr-top">
         <p className="gr-word">Glassroom</p>
-        <p className="gr-tag">Lens hire for photographers and film crews</p>
-        <a href="#gr-hire" className="gr-hire-link">
-          Hire list <span>{hire.length}</span>
-        </a>
+        <p className="gr-tag">Lens hire</p>
+        <a href="#gr-hire" className="gr-listlink">Hire list <span>{hire.length}</span></a>
+        <ThemeSwitch theme={theme} onTheme={setTheme} className="gr-theme" />
       </header>
 
-      <main className="gr-main">
-        <section className="gr-intro">
-          <h1>Which lens for the job?</h1>
-          <p>
-            Pick up to three. See what each one frames from the same spot, how much it keeps sharp, and what it costs to
-            hire.
-          </p>
-        </section>
-
-        <section className="gr-controls" aria-label="Comparison settings">
-          <fieldset className="gr-lenses">
-            <legend>Lenses <span>{picked.length} of {MAX}</span></legend>
-            <div className="gr-chips">
-              {LENSES.map((l) => {
-                const on = picked.includes(l.id)
-                const slot = picked.indexOf(l.id)
-                return (
-                  <button
-                    key={l.id}
-                    type="button"
-                    className="gr-chip"
-                    aria-pressed={on}
-                    disabled={!on && full}
-                    onClick={() => toggle(l.id)}
-                    style={on ? { ['--c' as string]: SLOT_COLORS[slot] } : undefined}
-                  >
-                    <span className="gr-chip-f">{l.focal}mm</span>
-                    <span className="gr-chip-m">
-                      {l.maker} f/{l.aperture}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="gr-help" aria-live="polite">
-              {full ? 'Three chosen. Remove one to try another.' : picked.length === 0 ? 'Choose a lens to start.' : '\u00a0'}
-            </p>
-          </fieldset>
-
-          <div className="gr-settings">
-            <div className="gr-seg" role="radiogroup" aria-label="Scene">
-              <span className="gr-seg-label" aria-hidden="true">Scene</span>
+      <main>
+        <div className="gr-bar">
+          <h1>Lenses, side by side</h1>
+          <div className="gr-sets">
+            <fieldset className="gr-seg">
+              <legend>Scene</legend>
               {SCENES.map((s) => (
-                <button key={s.id} type="button" role="radio" aria-checked={sceneId === s.id} onClick={() => { setSceneId(s.id); setSubject(s.subject) }}>
-                  {s.label}
-                </button>
+                <label key={s.id}>
+                  <input type="radio" name="gr-scene" checked={scene.id === s.id} onChange={() => { put({ scene: s.id }); setSubject(s.subject) }} />
+                  <span>{s.label}</span>
+                </label>
               ))}
-            </div>
-            <div className="gr-seg" role="radiogroup" aria-label="Camera sensor">
-              <span className="gr-seg-label" aria-hidden="true">Camera</span>
+            </fieldset>
+            <fieldset className="gr-seg">
+              <legend>Camera</legend>
               {(Object.keys(SENSORS) as Sensor[]).map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={sensor === k} onClick={() => setSensor(k)}>
-                  {SENSORS[k].label}
-                </button>
+                <label key={k}>
+                  <input type="radio" name="gr-sensor" checked={sensor === k} onChange={() => put({ camera: k })} />
+                  <span>{SENSORS[k].label}</span>
+                </label>
               ))}
+            </fieldset>
+            <label className="gr-same">
+              <input type="checkbox" checked={same} onChange={(e) => setSame(e.target.checked)} />
+              <span>Only what differs{same && ` (${hidden} hidden)`}</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="gr-grid" role="table" aria-label={`Comparing ${lenses.map(lensName).join(', ')}`}>
+          <div className="gr-row gr-heads" role="row">
+            <div className="gr-label" role="columnheader">
+              <p>Differences are measured from the first lens.</p>
+              <button type="button" className="gr-link" onClick={copy}>{copied ? 'Link copied' : 'Copy a link to this'}</button>
+              {lenses.length < 3 && (
+                <button type="button" className="gr-link" onClick={() => setIds([...ids, LENSES.find((l) => !ids.includes(l.id))!.id])}>Add a third lens</button>
+              )}
+            </div>
+            {lenses.map((l, i) => (
+              <div key={l.id} role="columnheader" className="gr-head" data-off={i > 0 && i !== other ? '' : undefined} style={{ '--c': l.color } as CSSProperties}>
+                <label className="gr-pick">
+                  <span className="gr-mm" aria-hidden="true">{l.focal}<small>mm</small></span>
+                  <span className="gr-maker" aria-hidden="true">{l.maker} f/{l.aperture}</span>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" /></svg>
+                  <select aria-label={i ? `Lens ${i + 1}` : 'First lens, the one the others are measured from'} value={l.id} onChange={(e) => setIds(ids.map((x, k) => (k === i ? e.target.value : x)))}>
+                    {LENSES.map((o) => (
+                      <option key={o.id} value={o.id} disabled={o.id !== l.id && ids.includes(o.id)}>{lensName(o)}, {gbp(o.day)} a day</option>
+                    ))}
+                  </select>
+                </label>
+                <div className="gr-headacts">
+                  {i > 0 && <button type="button" onClick={() => { setIds([l.id, ...ids.filter((x) => x !== l.id)]); setRight(1) }}>Put first<span className="sr-only">: {lensName(l)}</span></button>}
+                  {lenses.length > 2 && <button type="button" className="gr-remove" onClick={() => { setIds(ids.filter((x) => x !== l.id)); setRight(1) }}>Remove<span className="sr-only"> {lensName(l)}</span></button>}
+                </div>
+              </div>
+            ))}
+            {/* Phones show two at a time: the first lens stays, this swaps the second. */}
+            <div className="gr-swap">
+              {lenses.length > 2 ? (
+                <>
+                  <span>Against</span>
+                  {lenses.slice(1).map((l, k) => (
+                    <button key={l.id} type="button" aria-pressed={other === k + 1} onClick={() => setRight(k + 1)} style={{ '--c': l.color } as CSSProperties}>{l.focal}mm {l.maker}</button>
+                  ))}
+                </>
+              ) : (
+                <button type="button" onClick={() => { setIds([...ids, LENSES.find((l) => !ids.includes(l.id))!.id]); setRight(2) }}>Add a third lens</button>
+              )}
             </div>
           </div>
-        </section>
 
-        <section className="gr-view" aria-labelledby="gr-view-h">
-          <h2 id="gr-view-h" className="sr-only">Framing from the same spot</h2>
-          <figure className="gr-scene">
-            <div className="gr-scene-img">
-              <img src={`${scene.img}.webp`} alt={scene.alt} />
-              {lenses.map((l, i) => {
-                const fr = Math.min(1, frameFraction(l, sensor))
-                return (
-                  <span key={l.id} className="gr-frame" style={{ ['--c' as string]: SLOT_COLORS[i], width: `${fr * 100}%`, height: `${fr * 100}%` }}>
-                    <span className="gr-frame-tag">{l.focal}mm</span>
-                  </span>
-                )
-              })}
-            </div>
-            <figcaption>
-              Every frame is taken from the same spot. The photo shows what a 24mm lens sees on full frame
-              {sensor === 'apsc' && '. On APS-C, the sensor crops each lens tighter'}.
-            </figcaption>
-          </figure>
-
-          {lenses.length > 0 && (
-            <ul className="gr-crops">
-              {lenses.map((l, i) => {
-                const fr = frameFraction(l, sensor)
-                return (
-                  <li key={l.id} style={{ ['--c' as string]: SLOT_COLORS[i] }}>
-                    <div className="gr-crop">
-                      <img src={`${scene.img}.webp`} alt="" style={{ width: `${100 / fr}%` }} />
-                    </div>
-                    <p>
-                      <strong>{lensName(l)}</strong> sees {hfov(l, sensor).toFixed(0)}° across
-                    </p>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-
-        {lenses.length > 0 && (
-          <>
-            <section className="gr-block" aria-labelledby="gr-dof-h">
-              <div className="gr-block-head">
-                <h2 id="gr-dof-h">What stays sharp</h2>
-                <label className="gr-range">
-                  <span>Subject distance: <strong>{metres(subject)}</strong></span>
-                  <input type="range" min={0.5} max={15} step={0.5} value={subject} onChange={(e) => setSubject(Number(e.target.value))} />
-                </label>
-              </div>
-              <p className="gr-note">At each lens’s widest aperture, on {SENSORS[sensor].label.toLowerCase()}.</p>
-              <div className="gr-dof">
-                <div className="gr-dof-axis" aria-hidden="true">
-                  {Array.from({ length: 6 }, (_, i) => (
-                    <span key={i} style={{ left: `${(i / 5) * 100}%` }}>{Math.round((axisMax * i) / 5)} m</span>
-                  ))}
-                  <span className="gr-dof-subject" style={{ left: `${(subject / axisMax) * 100}%` }}>Subject</span>
-                </div>
-                {lenses.map((l, i) => {
-                  const d = depthOfField(l, sensor, subject)
-                  const left = (d.near / axisMax) * 100
-                  const right = Math.min(100, (Math.min(d.far, axisMax) / axisMax) * 100)
-                  return (
-                    <div key={l.id} className="gr-dof-row" style={{ ['--c' as string]: SLOT_COLORS[i] }}>
-                      <span className="gr-dof-name">{l.focal}mm f/{l.aperture}</span>
-                      <span className="gr-dof-track">
-                        <span className="gr-dof-bar" style={{ left: `${left}%`, width: `${Math.max(0.6, right - left)}%` }} />
-                        <span className="gr-dof-mark" style={{ left: `${(subject / axisMax) * 100}%` }} />
-                      </span>
-                      <span className="gr-dof-text">
-                        {metres(d.near)} to {metres(d.far)}
-                        {d.far !== Infinity && <small> ({metres(d.depth)} deep)</small>}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </section>
-
-            <section className="gr-block" aria-labelledby="gr-size-h">
-              <h2 id="gr-size-h">Size and weight, to scale</h2>
-              <div className="gr-sizes">
-                {lenses.map((l, i) => (
-                  <div key={l.id} className="gr-size" style={{ ['--c' as string]: SLOT_COLORS[i] }}>
-                    <svg
-                      viewBox={`0 0 ${longest * scale + 24} ${95 * scale}`}
-                      role="img"
-                      aria-label={`${lensName(l)}: ${l.length} mm long, ${l.diameter} mm across`}
-                    >
-                      <g transform={`translate(0 ${(95 * scale) / 2})`}>
-                        <rect x={0} y={(-l.diameter * scale * 0.86) / 2} width={8} height={l.diameter * scale * 0.86} fill="#2a2d31" />
-                        <rect x={8} y={(-l.diameter * scale) / 2} width={l.length * scale} height={l.diameter * scale} rx={3} fill="#1a1c1f" />
-                        <rect x={8 + l.length * scale * 0.45} y={(-l.diameter * scale) / 2} width={l.length * scale * 0.28} height={l.diameter * scale} fill="#34383d" />
-                        <rect x={8 + l.length * scale - 5} y={(-l.diameter * scale) / 2} width={5} height={l.diameter * scale} fill="var(--c)" />
-                      </g>
-                    </svg>
-                    <p>
-                      <strong>{l.weight} g</strong> {l.focal}mm, {l.length} mm long
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="gr-block" aria-labelledby="gr-spec-h">
-              <div className="gr-block-head">
-                <h2 id="gr-spec-h">Side by side</h2>
-                <label className="gr-toggle">
-                  <input type="checkbox" checked={diffOnly} onChange={(e) => setDiffOnly(e.target.checked)} />
-                  <span>Only differences</span>
-                </label>
-              </div>
-              <p className="gr-scroll-hint">Swipe the table sideways to see every lens.</p>
-              <div className="gr-table-wrap" tabIndex={0} role="region" aria-label="Lens comparison table">
-                <table className="gr-table">
-                  <thead>
-                    <tr>
-                      <td />
-                      {lenses.map((l, i) => (
-                        <th key={l.id} scope="col" style={{ ['--c' as string]: SLOT_COLORS[i] }}>
-                          {lensName(l)}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleRows.map((r) => {
-                      const vals = r.value ? lenses.map(r.value) : []
-                      const min = vals.length ? Math.min(...vals) : null
-                      const unique = min !== null && vals.filter((v) => v === min).length === 1 && lenses.length > 1
-                      return (
-                        <tr key={r.label}>
-                          <th scope="row">{r.label}</th>
-                          {lenses.map((l) => {
-                            const isBest = unique && r.value!(l) === min
-                            return (
-                              <td key={l.id} className={isBest ? 'is-best' : undefined}>
-                                {r.text(l)}
-                                {isBest && <span className="gr-best">{r.best}</span>}
-                              </td>
-                            )
-                          })}
-                        </tr>
-                      )
+          {line(
+            'frame',
+            <><h2>What it frames</h2><p>All from the same spot. Outlines show what the tighter lenses would keep.</p></>,
+            (l, i) => {
+              const fr = Math.min(1, frameFraction(l, sensor))
+              return (
+                <>
+                  <div className="gr-shot">
+                    <img src={`${scene.img}.webp`} alt={i === 0 ? `${scene.alt}, framed by the ${lensName(l)}` : `The same view, framed by the ${lensName(l)}`} style={{ width: `${100 / fr}%` }} />
+                    {lenses.filter((o) => frameFraction(o, sensor) < fr - 0.001).map((o) => {
+                      const k = `${(frameFraction(o, sensor) / fr) * 100}%`
+                      return <i key={o.id} style={{ '--c': o.color, width: k, height: k } as CSSProperties}><b>{o.focal}mm</b></i>
                     })}
-                    <tr>
-                      <th scope="row">Hire</th>
-                      {lenses.map((l) => (
-                        <td key={l.id}>
-                          <button
-                            type="button"
-                            className="gr-btn-small"
-                            aria-pressed={hire.includes(l.id)}
-                            onClick={() => { setRequested(false); setHire((h) => (h.includes(l.id) ? h.filter((x) => x !== l.id) : [...h, l.id])) }}
-                          >
-                            {hire.includes(l.id) ? 'On your list' : 'Add to hire list'}
-                            <span className="sr-only"> {lensName(l)}</span>
-                          </button>
-                        </td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              {diffOnly && visibleRows.length < rows.length && (
-                <p className="gr-note">{rows.length - visibleRows.length} identical {rows.length - visibleRows.length === 1 ? 'row' : 'rows'} hidden.</p>
-              )}
-            </section>
-          </>
-        )}
-
-        <section className="gr-block gr-hire" id="gr-hire" aria-labelledby="gr-hire-h">
-          <h2 id="gr-hire-h">Hire list</h2>
-          {hire.length === 0 ? (
-            <p className="gr-note">Empty. Use Add to hire list in the table above.</p>
-          ) : requested ? (
-            <div className="gr-done" role="status">
-              <p className="gr-done-title">Demo request ready</p>
-              <p>
-                {hireLenses.map(lensName).join(', ')} for {days} {days === 1 ? 'day' : 'days'} from {new Date(from + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, {gbp(perDay * days)}.
-                A real build would check availability and confirm by email. Nothing was sent and nothing is booked.
-              </p>
-              <button type="button" className="gr-link" onClick={() => setRequested(false)}>Change the request</button>
-            </div>
-          ) : (
-            <form className="gr-hire-form" onSubmit={request} noValidate>
-              <ul>
-                {hireLenses.map((l) => (
-                  <li key={l.id}>
-                    <span>{lensName(l)}</span>
-                    <span>{gbp(l.day)} a day</span>
-                    <button type="button" className="gr-link" onClick={() => setHire((h) => h.filter((x) => x !== l.id))}>
-                      Remove<span className="sr-only"> {lensName(l)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="gr-hire-fields">
-                <div>
-                  <label htmlFor="gr-from">Collect on</label>
-                  {fromErr && <p className="gr-err" id="gr-from-err">{fromErr}</p>}
-                  <input id="gr-from" type="date" min={today} value={from} aria-invalid={!!fromErr || undefined} aria-describedby={fromErr ? 'gr-from-err' : undefined} onChange={(e) => setFrom(e.target.value)} />
-                </div>
-                <div>
-                  <label htmlFor="gr-days">Days</label>
-                  <input id="gr-days" type="number" min={1} max={14} value={days} onChange={(e) => setDays(Math.max(1, Math.min(14, Number(e.target.value) || 1)))} />
-                </div>
-                <p className="gr-total">
-                  <span>Total</span> {gbp(perDay * days)}
-                </p>
-              </div>
-              <button type="submit" className="gr-btn">Request hire</button>
-              <p className="gr-note">Demo form. It checks your dates here and sends nothing.</p>
-            </form>
+                  </div>
+                  <p className="gr-val">{hfov(l, sensor).toFixed(0)}° across</p>
+                  {i > 0 && <p className="gr-than">{(() => {
+                    const k = frameFraction(l, sensor) / frameFraction(first, sensor)
+                    return Math.abs(k - 1) < 0.01 ? 'Same view' : k < 1 ? `Things look ${(1 / k).toFixed(1)}× bigger` : `Sees ${k.toFixed(1)}× as much across`
+                  })()}</p>}
+                </>
+              )
+            },
+            'gr-frames',
           )}
-        </section>
+
+          {line(
+            'wins',
+            <><h2>Best at</h2><p>Out of these {lenses.length === 2 ? 'two' : 'three'}.</p></>,
+            (l) => {
+              const w = wins(l)
+              return w.length ? <ul className="gr-wins">{w.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="gr-than">Nothing outright. It sits in the middle.</p>
+            },
+          )}
+
+          {line(
+            'sharp',
+            <>
+              <h2>What stays sharp</h2>
+              <p>Wide open, focused on someone</p>
+              <label className="gr-dist">
+                <strong>{metres(subject)}</strong> away
+                <input type="range" min={0.5} max={15} step={0.5} value={subject} onChange={(e) => setSubject(Number(e.target.value))} aria-label="Distance to the subject" aria-valuetext={metres(subject)} />
+              </label>
+            </>,
+            (l, i) => {
+              const d = depthOfField(l, sensor, subject)
+              const far = Math.min(d.far, axis)
+              return (
+                <>
+                  <div className="gr-depth" aria-hidden="true">
+                    {[0, 0.25, 0.5, 0.75, 1].map((k) => <span key={k} style={{ bottom: `${k * 100}%` }}>{Number((axis * k).toFixed(1))} m</span>)}
+                    <i className={d.far > axis ? 'is-open' : undefined} style={{ bottom: `${(d.near / axis) * 100}%`, height: `max(3px, ${((far - d.near) / axis) * 100}%)` }} />
+                    <em style={{ bottom: `${(subject / axis) * 100}%` }} />
+                  </div>
+                  <p className="gr-val">{d.far === Infinity ? `From ${metres(d.near)} on` : `${metres(d.depth)} deep`}</p>
+                  <p className="gr-than">{d.far === Infinity ? 'Everything beyond is sharp' : `${metres(d.near)} to ${metres(d.far)}`}</p>
+                  {i > 0 && d.far !== Infinity && base.far !== Infinity && (
+                    <p className="gr-than">{Math.abs(d.depth / base.depth - 1) < 0.03 ? 'About the same' : d.depth < base.depth ? `${(base.depth / d.depth).toFixed(1)}× shallower` : `${(d.depth / base.depth).toFixed(1)}× deeper`}</p>
+                  )}
+                </>
+              )
+            },
+            'gr-sharp',
+          )}
+
+          {line(
+            'size',
+            <><h2>Size in the bag</h2><p>Drawn to one scale, beside a drinks can.</p></>,
+            (l, i) => (
+              <>
+                <Body l={l} />
+                <p className="gr-val">{l.length} × {l.diameter} mm</p>
+                {i > 0 && <p className="gr-than">{l.length === first.length ? 'Same length' : more(l.length - first.length, (n) => `${n} mm`, 'longer', 'shorter')}</p>}
+              </>
+            ),
+            'gr-size',
+          )}
+
+          {rows.map((r) => {
+            const max = Math.max(...lenses.map(r.value))
+            const top = r.win ? best(r.value) : null
+            return line(
+              r.label,
+              <><h2>{r.label}</h2>{r.hint && <p>{r.hint}</p>}</>,
+              (l, i) => (
+                <>
+                  <p className="gr-val">{r.text(l)}{top === l.id && <span className="gr-best">{r.win}</span>}</p>
+                  <span className="gr-meter" aria-hidden="true"><i style={{ width: `${(r.value(l) / max) * 100}%` }} /></span>
+                  {i > 0 && <p className="gr-than">{r.value(l) === r.value(first) ? 'Same' : r.than(l, first)}</p>}
+                </>
+              ),
+            )
+          })}
+
+          {line('good', <h2>Made for</h2>, (l) => <p className="gr-good">{l.goodFor}</p>)}
+
+          {line(
+            'cost',
+            <>
+              <h2>Cost to hire</h2>
+              <div className="gr-days">
+                <button type="button" aria-label="One day fewer" disabled={days <= 1} onClick={() => setDays(days - 1)}>−</button>
+                <span aria-live="polite">{days} {days === 1 ? 'day' : 'days'}</span>
+                <button type="button" aria-label="One day more" disabled={days >= 14} onClick={() => setDays(days + 1)}>+</button>
+              </div>
+            </>,
+            (l, i) => (
+              <>
+                <p className="gr-val gr-price">{gbp(l.day * days)}</p>
+                <p className="gr-than">{gbp(l.day)} a day{i > 0 && l.day !== first.day && `, ${gbp(Math.abs(l.day - first.day) * days)} ${l.day > first.day ? 'more' : 'less'} in all`}</p>
+                <button type="button" className="gr-add" aria-pressed={hire.includes(l.id)} onClick={() => toggleHire(l.id)}>
+                  {hire.includes(l.id) ? 'On your list' : 'Add to hire list'}<span className="sr-only">: {lensName(l)}</span>
+                </button>
+              </>
+            ),
+            'gr-cost',
+          )}
+        </div>
+
+        <Hire lenses={hire.map((id) => lensById(id)!)} days={days} onDays={setDays} onRemove={toggleHire} />
       </main>
-      <footer className="gr-footer">Glassroom and its lenses are fictional. Specifications and rates are sample content; the optics maths is real.</footer>
+      <footer className="gr-foot">Glassroom and its lenses are fictional, with sample specifications and rates. The optics are calculated.</footer>
     </div>
+  )
+}
+
+/** A lens standing on its mount, next to a 330 ml can (66 × 115 mm). */
+function Body({ l }: { l: Lens }) {
+  const { diameter: d, length: h, color } = l
+  const x = -d / 2
+  return (
+    <svg className="gr-body" viewBox="-60 -122 190 130" role="img" aria-label={`${l.length} mm tall and ${l.diameter} mm wide`}>
+      <path className="gr-floor" d="M-60 0H130" />
+      <path className="gr-can" d="M64 -4V-104L70 -113H118L124 -104V-4L119 0H69ZM64 -104H124M64 -4H124" />
+      <rect x={x + d * 0.08} y={-5} width={d * 0.84} height={5} className="gr-metal" />
+      <rect x={x} y={-h} width={d} height={h - 5} rx="2.5" className="gr-barrel" />
+      <rect x={x} y={-5 - (h - 5) * 0.72} width={d} height={(h - 5) * 0.36} className="gr-ring" />
+      {Array.from({ length: Math.floor(d / 4) - 1 }, (_, k) => <path key={k} className="gr-rib" d={`M${x + 4 + k * 4} ${-5 - (h - 5) * 0.7}v${(h - 5) * 0.32}`} />)}
+      <rect x={x} y={-h + Math.min(4, h * 0.1)} width={d} height={Math.max(2, h * 0.035)} fill={color} />
+    </svg>
   )
 }

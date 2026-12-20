@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { DEMOS, STUDIO_NAME, demoById } from './demos'
+import { CATEGORIES, DEMOS, STUDIO_NAME, demoById } from './demos'
 import './shell.css'
 
 export default function DemoFrame({ id, children }: { id: string; children: ReactNode }) {
@@ -10,6 +10,7 @@ export default function DemoFrame({ id, children }: { id: string; children: Reac
   const next = DEMOS[(index + 1) % DEMOS.length]
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.title = `${demo.name}: ${demo.kind} (${STUDIO_NAME})`
@@ -25,16 +26,32 @@ export default function DemoFrame({ id, children }: { id: string; children: Reac
   return (
     <>
       <header className="sb" aria-label={`${STUDIO_NAME} demo bar`}>
-        <Link to="/" className="sb-home">
+        <Link to="/" className="sb-home" aria-label={`${STUDIO_NAME}, front page`}>
           <span className="sb-mark" aria-hidden="true" />
-          {STUDIO_NAME}
+          <span className="sb-name">{STUDIO_NAME}</span>
         </Link>
-        <p className="sb-current">
-          <span className="sb-count">
-            {index + 1}/{DEMOS.length}
-          </span>{' '}
-          <span className="sb-kind">{demo.kind}</span>
-        </p>
+        <button type="button" className="sb-all" popoverTarget="sb-menu">
+          All {DEMOS.length} demos
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+        <div id="sb-menu" className="sb-menu" popover="auto" ref={menuRef}>
+          <nav aria-label="All demos" onClick={(e) => (e.target as HTMLElement).closest('a') && menuRef.current?.hidePopover()}>
+            {CATEGORIES.map((c) => (
+              <div key={c.id}>
+                <p>{c.name}</p>
+                <ul>
+                  {DEMOS.filter((d) => d.category === c.id).map((d) => (
+                    <li key={d.id}>
+                      <Link to={d.path} aria-current={d.id === id ? 'page' : undefined}>{d.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            <Link to="/" className="sb-menu-home">Front page</Link>
+          </nav>
+        </div>
+        <p className="sb-current">{demo.kind}</p>
         <nav className="sb-nav" aria-label="Other demos">
           <button type="button" className="sb-about" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="About this demo">
             About<span className="sb-about-long"> this demo</span>

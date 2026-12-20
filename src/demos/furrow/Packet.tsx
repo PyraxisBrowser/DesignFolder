@@ -79,7 +79,7 @@ function Motif({ seed }: { seed: Seed }) {
       return (
         <g>
           {[-22, -8, 6, 20].map((dx, i) => (
-            <path key={dx} d={`M${cx} ${cy - 26} q ${dx} -30 ${dx * 1.4} -44`} stroke={b} strokeWidth={7 - i * 0.5} fill="none" strokeLinecap="round" />
+            <path key={dx} d={`M${cx} ${cy - 22} q ${dx * 0.8} -16 ${dx * 1.3} -30`} stroke={b} strokeWidth={6.5 - i * 0.5} fill="none" strokeLinecap="round" />
           ))}
           <circle cx={cx} cy={cy + 12} r={40} fill={a} />
           {[-14, 0, 14, 26].map((dy) => (
@@ -179,7 +179,7 @@ export default function Packet({ seed, className, title }: { seed: Seed; classNa
           Sow {sow}
         </text>
         <text x="184" y="256" textAnchor="end" fill={seed.ink} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontSize="11" opacity={0.85}>
-          c. {seed.seeds} seeds
+          {sow.length > 14 ? '' : 'c. '}{seed.seeds} seeds
         </text>
       </g>
     </svg>

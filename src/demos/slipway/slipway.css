@@ -1,0 +1,521 @@
+.sl {
+  --ink: #17303d;
+  --land: #f5dd9d;
+  --dries: #b9cc8e;
+  --shoal: #86c3e6;
+  --shallow: #bfe1f3;
+  --deep: #f4fafc;
+  --magenta: #b0117a;
+  --pad: clamp(14px, 2.2vw, 34px);
+  --label: 168px;
+  font-family: 'Onest Variable', system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--land);
+  min-height: 100vh;
+}
+.sl :focus-visible {
+  outline: 3px solid var(--magenta);
+  outline-offset: 2px;
+}
+.sl h1 {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.sl h2 {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.sl h3 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.sl-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 34px;
+  padding: 16px var(--pad);
+}
+.sl button {
+  color: inherit;
+}
+.sl-days {
+  display: flex;
+}
+.sl-days button,
+.sl-acts button,
+.sl-move button {
+  border: 2px solid var(--ink);
+  background: none;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 6px 16px;
+  white-space: nowrap;
+}
+.sl-days button + button {
+  border-left: 0;
+}
+.sl-days button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.sl-days button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.sl-days button:hover,
+.sl-acts button:not(:disabled):hover,
+.sl-move button:hover {
+  background: rgb(255 255 255 / 0.55);
+}
+.sl-days button[aria-pressed='true'],
+.sl-move button.is-main {
+  background: var(--ink);
+  color: #fff;
+}
+.sl-acts {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.sl-acts button,
+.sl-move button {
+  border-radius: 8px;
+}
+.sl-acts button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Board */
+.sl-scroll {
+  overflow-x: auto;
+  border-block: 2px solid var(--ink);
+}
+.sl-board {
+  min-width: 1060px;
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  padding-right: var(--pad);
+}
+.sl-label {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--land);
+  padding-left: var(--pad);
+  padding-right: 10px;
+}
+.sl-label p {
+  font-size: 16px;
+}
+.is-tide.sl-label {
+  padding-top: 14px;
+}
+.is-tide.sl-label p {
+  margin-top: 8px;
+}
+.sl-tide {
+  position: relative;
+  min-height: clamp(150px, 21vh, 220px);
+  background: #fff;
+  border-inline: 2px solid var(--ink);
+}
+.sl-tide svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sl-water {
+  fill: var(--shallow);
+}
+.sl-ground {
+  fill: #e6c478;
+}
+.sl-curve {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.sl-need {
+  fill: none;
+  stroke: var(--magenta);
+  stroke-width: 2.5;
+  stroke-dasharray: 9 6;
+}
+.sl-tide span {
+  position: absolute;
+  pointer-events: none;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.sl-floor {
+  left: 12px;
+  bottom: 8px;
+}
+.sl-need-t {
+  right: 12px;
+  color: var(--magenta);
+  font-weight: 650;
+  background: #fff;
+  padding: 1px 7px;
+  border-radius: 4px;
+  margin-bottom: 5px;
+}
+.sl-read {
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--ink);
+  padding: 8px 10px;
+  white-space: nowrap;
+}
+.sl-read.is-left {
+  transform: translateX(-100%);
+  border-left: 0;
+  border-right: 2px solid var(--ink);
+}
+.sl-read i {
+  position: absolute;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.sl-read.is-left i {
+  left: auto;
+  right: -7px;
+}
+.sl-hours {
+  position: relative;
+  height: 32px;
+  border-block: 2px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  overflow: hidden;
+}
+.sl-hours span {
+  position: absolute;
+  top: 2px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+}
+.sl-hours span:first-child {
+  transform: translateX(8px);
+}
+.sl-hours span:last-child {
+  transform: translateX(calc(-100% - 8px));
+}
+.sl-labels {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: var(--land);
+}
+.sl-labels .sl-label {
+  height: 84px;
+  display: grid;
+  align-content: center;
+  border-bottom: 2px solid var(--ink);
+}
+.sl-labels .sl-label:last-child,
+.sl-lane:last-child {
+  border-bottom: 0;
+}
+.sl-lanes {
+  border-inline: 2px solid var(--ink);
+}
+.sl-lane {
+  position: relative;
+  height: 84px;
+  border-bottom: 2px solid var(--ink);
+  overflow: hidden;
+}
+.sl-lane.is-asking {
+  cursor: pointer;
+}
+.sl-tick {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid rgb(23 48 61 / 0.2);
+}
+.sl-shut {
+  position: absolute;
+  inset-block: 0;
+  background: repeating-linear-gradient(135deg, rgb(23 48 61 / 0.5) 0 2px, transparent 2px 9px), rgb(245 221 157 / 0.35);
+}
+.sl-open {
+  position: absolute;
+  inset-block: 0;
+  box-shadow: inset 0 0 0 3px var(--magenta);
+}
+
+/* Boats */
+.sl-hull {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sl-hull path {
+  fill: var(--hull);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.sl .is-lift {
+  --hull: #17303d;
+  --on: #fff;
+}
+.sl .is-launch {
+  --hull: #ffffff;
+  --on: #17303d;
+}
+.sl .is-wash {
+  --hull: #ffb52e;
+  --on: #17303d;
+}
+.sl-job {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: grab;
+  z-index: 2;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sl-job > span {
+  position: relative;
+  display: grid;
+  padding: 0 14% 0 9px;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--on);
+  white-space: nowrap;
+}
+.sl-job b,
+.sl-moored b {
+  font-weight: 700;
+  font-size: 16px;
+}
+.sl-job:hover path,
+.sl-moored:hover path {
+  stroke-width: 4;
+}
+.sl .is-picked path {
+  stroke: var(--magenta);
+  stroke-width: 5;
+}
+.sl .is-away {
+  opacity: 0.25;
+}
+.is-ghost {
+  z-index: 4;
+  pointer-events: none;
+  display: grid;
+  align-items: center;
+}
+.is-ghost path {
+  stroke: var(--magenta);
+  stroke-width: 5;
+}
+.sl-job.is-ghost.is-bad {
+  --hull: #f7d3e8;
+  --on: #7d0554;
+}
+.is-ghost.is-bad path {
+  stroke-dasharray: 6 5;
+}
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+}
+
+.sl-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 30px;
+  align-items: center;
+  align-content: center;
+  padding: 12px var(--pad);
+  min-height: 112px;
+}
+.sl-panel > div:first-child {
+  display: grid;
+  gap: 3px;
+}
+.sl-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sl-hint {
+  font-size: 19px;
+}
+.sl-hint .is-touch {
+  display: none;
+}
+@media (hover: none) {
+  .sl-hint .is-touch {
+    display: inline;
+  }
+  .sl-hint .is-mouse,
+  .sl .sl-keys {
+    display: none;
+  }
+}
+.sl-say {
+  grid-column: 1 / -1;
+  min-height: 1.4em;
+  font-weight: 650;
+}
+.sl-say.is-bad {
+  color: #97065f;
+}
+
+/* Waiting boats, moored to scale. */
+.sl-harbour {
+  background: var(--shoal);
+  border-block: 2px solid var(--ink);
+  padding: 16px var(--pad) 22px;
+  min-height: 172px;
+}
+.sl-harbour.is-target {
+  box-shadow: inset 0 0 0 5px var(--magenta);
+}
+.sl-harbour ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px 34px;
+  margin-top: 14px;
+}
+.sl-moored {
+  position: relative;
+  display: grid;
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+  cursor: grab;
+  justify-items: start;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sl-moored .sl-hull {
+  position: static;
+  width: calc(var(--len) * 14.5px);
+  height: calc(16px + var(--len) * 2.6px);
+  margin-bottom: 6px;
+}
+.sl-harbour li {
+  align-self: end;
+}
+.sl-moored span {
+  font-size: 16px;
+}
+.sl-moored.is-flying {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  transform: translate(-50%, -30%);
+}
+
+.sl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 34px;
+  padding: 16px var(--pad) 22px;
+  font-size: 16px;
+}
+.sl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+}
+.sl-legend span {
+  display: flex;
+  align-items: center;
+  margin-right: 18px;
+}
+.sl-legend i {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  margin-right: 8px;
+}
+.sl-legend .is-dries {
+  background: var(--dries);
+}
+.sl-legend .is-shoal {
+  background: var(--shoal);
+}
+.sl-legend .is-shallow {
+  background: var(--shallow);
+}
+.sl-legend .is-deep {
+  background: var(--deep);
+}
+
+@media (max-width: 760px) {
+  .sl {
+    --label: 104px;
+  }
+  .sl-days {
+    order: 3;
+    width: 100%;
+  }
+  .sl-days button {
+    flex: 1;
+    padding: 6px 2px;
+  }
+  .sl-board {
+    min-width: 1060px;
+  }
+  .is-tide.sl-label h2 {
+    font-size: 18px;
+  }
+  .sl-label h3 {
+    font-size: 18px;
+  }
+  .sl-need-t {
+    right: auto;
+    left: 12px;
+  }
+  .sl-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    min-height: 190px;
+  }
+  .sl-move button {
+    flex: 1;
+  }
+  .sl-harbour ul {
+    gap: 20px 26px;
+  }
+  .sl-moored .sl-hull {
+    width: calc(var(--len) * 12px);
+  }
+}
+
+@media (max-width: 360px) {
+  .sl-days button {
+    font-size: 15px;
+  }
+}
